@@ -1,0 +1,29 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TokenSnip.App.Views.SnipOverlayWindow"
+        Title="Select Region"
+        SystemDecorations="None"
+        WindowState="FullScreen"
+        Topmost="True"
+        ShowInTaskbar="False"
+        CanResize="False"
+        Background="#000000"
+        Cursor="Cross">
+  <Grid Name="RootGrid">
+    <Image Name="BackdropImage" Stretch="Fill" />
+    <Border HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            Margin="0,18,0,0"
+            Padding="14,7"
+            CornerRadius="20"
+            Background="#CC111318"
+            BorderBrush="#6638BDF8"
+            BorderThickness="1"
+            IsHitTestVisible="False">
+      <TextBlock Text="Drag to select a region  •  Press Esc to cancel"
+                 Foreground="#F3F4F6"
+                 FontSize="12.5"
+                 FontWeight="Medium" />
+    </Border>
+  </Grid>
+</Window>

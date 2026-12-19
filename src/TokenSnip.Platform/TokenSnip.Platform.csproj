@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>TokenSnip.Platform</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
+    <DefineConstants>$(DefineConstants);WINDOWS</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TokenSnip.Core\TokenSnip.Core.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <MacOcrSource>$(MSBuildThisFileDirectory)..\..\tools\mac-ocr\main.m</MacOcrSource>
+    <MacHotkeySource>$(MSBuildThisFileDirectory)..\..\tools\mac-hotkey\hotkey.c</MacHotkeySource>
+  </PropertyGroup>
+
+  <Target Name="BuildMacVisionOcr" AfterTargets="Build" Condition="$([MSBuild]::IsOSPlatform('OSX')) AND Exists('$(MacOcrSource)')">
+    <PropertyGroup>
+      <MacOcrOutput>$(OutputPath)MacVisionOcr</MacOcrOutput>
+    </PropertyGroup>
+    <Message Importance="high" Text="Compiling native macOS Apple Vision OCR helper -> $(MacOcrOutput)" />
+    <Exec Command="clang -O2 -fobjc-arc -framework Foundation -framework Vision -framework ImageIO -framework CoreGraphics &quot;$(MacOcrSource)&quot; -o &quot;$(MacOcrOutput)&quot;" />
+  </Target>
+
+  <Target Name="BuildMacHotkeyLib" AfterTargets="Build" Condition="$([MSBuild]::IsOSPlatform('OSX')) AND Exists('$(MacHotkeySource)')">
+    <PropertyGroup>
+      <MacHotkeyOutput>$(OutputPath)libMacHotkey.dylib</MacHotkeyOutput>
+    </PropertyGroup>
+    <Message Importance="high" Text="Compiling native macOS Carbon global hotkey helper -> $(MacHotkeyOutput)" />
+    <Exec Command="clang -O2 -shared -framework Carbon &quot;$(MacHotkeySource)&quot; -o &quot;$(MacHotkeyOutput)&quot;" />
+  </Target>
+
+</Project>

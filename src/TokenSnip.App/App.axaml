@@ -1,0 +1,168 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="TokenSnip.App.App"
+             Name="TokenSnip"
+             RequestedThemeVariant="Dark">
+
+  <Application.Resources>
+    <Color x:Key="AppCanvasColor">#111318</Color>
+    <Color x:Key="AppToolbarColor">#161920</Color>
+    <Color x:Key="AppCardColor">#1A1D24</Color>
+    <Color x:Key="AppCardElevatedColor">#20242E</Color>
+    <Color x:Key="AppBorderColor">#2A2F3A</Color>
+    <Color x:Key="AppBorderSubtleColor">#222630</Color>
+    <Color x:Key="AppTextPrimaryColor">#F3F4F6</Color>
+    <Color x:Key="AppTextSecondaryColor">#9CA3AF</Color>
+    <Color x:Key="AppTextMutedColor">#6B7280</Color>
+    <Color x:Key="AppAccentSkyColor">#38BDF8</Color>
+    <Color x:Key="AppAccentEmeraldColor">#22C55E</Color>
+    <Color x:Key="AppAccentAmberColor">#F59E0B</Color>
+    <Color x:Key="AppAccentRoseColor">#EF4444</Color>
+
+    <SolidColorBrush x:Key="AppCanvasBrush" Color="{StaticResource AppCanvasColor}" />
+    <SolidColorBrush x:Key="AppToolbarBrush" Color="{StaticResource AppToolbarColor}" />
+    <SolidColorBrush x:Key="AppCardBrush" Color="{StaticResource AppCardColor}" />
+    <SolidColorBrush x:Key="AppCardElevatedBrush" Color="{StaticResource AppCardElevatedColor}" />
+    <SolidColorBrush x:Key="AppBorderBrush" Color="{StaticResource AppBorderColor}" />
+    <SolidColorBrush x:Key="AppBorderSubtleBrush" Color="{StaticResource AppBorderSubtleColor}" />
+    <SolidColorBrush x:Key="AppTextPrimaryBrush" Color="{StaticResource AppTextPrimaryColor}" />
+    <SolidColorBrush x:Key="AppTextSecondaryBrush" Color="{StaticResource AppTextSecondaryColor}" />
+    <SolidColorBrush x:Key="AppTextMutedBrush" Color="{StaticResource AppTextMutedColor}" />
+    <SolidColorBrush x:Key="AppAccentSkyBrush" Color="{StaticResource AppAccentSkyColor}" />
+    <SolidColorBrush x:Key="AppAccentEmeraldBrush" Color="{StaticResource AppAccentEmeraldColor}" />
+    <SolidColorBrush x:Key="AppAccentAmberBrush" Color="{StaticResource AppAccentAmberColor}" />
+    <SolidColorBrush x:Key="AppAccentRoseBrush" Color="{StaticResource AppAccentRoseColor}" />
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{StaticResource AppCardBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource AppBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="10" />
+    </Style>
+
+    <Style Selector="Button.toolbar-btn">
+      <Setter Property="Background" Value="#20242E" />
+      <Setter Property="BorderBrush" Value="#2D3340" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="#E5E7EB" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="Padding" Value="11,6" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="Button.toolbar-btn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#282E3B" />
+      <Setter Property="BorderBrush" Value="#3C4456" />
+    </Style>
+
+    <Style Selector="Button.primary-sky">
+      <Setter Property="Background" Value="#0284C7" />
+      <Setter Property="BorderBrush" Value="#38BDF8" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.primary-sky:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#0396DF" />
+      <Setter Property="BorderBrush" Value="#7DD3FC" />
+    </Style>
+
+    <Style Selector="Button.primary-emerald">
+      <Setter Property="Background" Value="#16A34A" />
+      <Setter Property="BorderBrush" Value="#22C55E" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="Padding" Value="14,6" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.primary-emerald:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#1EB854" />
+      <Setter Property="BorderBrush" Value="#4ADE80" />
+    </Style>
+    <Style Selector="Button.primary-emerald:disabled /template/ ContentPresenter">
+      <Setter Property="Background" Value="#1C2C23" />
+      <Setter Property="BorderBrush" Value="#274031" />
+      <Setter Property="Foreground" Value="#6B7280" />
+    </Style>
+
+    <Style Selector="Button.amber-action">
+      <Setter Property="Background" Value="#D97706" />
+      <Setter Property="BorderBrush" Value="#F59E0B" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="#111318" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="11,5" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.amber-action:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#F59E0B" />
+    </Style>
+
+    <Style Selector="Button.segment-btn">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="#9CA3AF" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="10,5" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="Button.segment-btn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#252B37" />
+      <Setter Property="Foreground" Value="#F3F4F6" />
+    </Style>
+    <Style Selector="Button.segment-btn.active">
+      <Setter Property="Background" Value="#1F364D" />
+      <Setter Property="Foreground" Value="#38BDF8" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.segment-btn.active:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#24405C" />
+      <Setter Property="Foreground" Value="#7DD3FC" />
+    </Style>
+
+    <Style Selector="Button.preset-btn">
+      <Setter Property="Background" Value="#20242E" />
+      <Setter Property="BorderBrush" Value="#2C3240" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="#D1D5DB" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="6,6" />
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.preset-btn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#292F3D" />
+    </Style>
+    <Style Selector="Button.preset-btn.active">
+      <Setter Property="Background" Value="#19344C" />
+      <Setter Property="BorderBrush" Value="#38BDF8" />
+      <Setter Property="Foreground" Value="#38BDF8" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.subtle-link">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="#38BDF8" />
+      <Setter Property="Padding" Value="6,2" />
+      <Setter Property="FontSize" Value="11.5" />
+    </Style>
+    <Style Selector="Button.subtle-link:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#1D2A38" />
+      <Setter Property="Foreground" Value="#7DD3FC" />
+    </Style>
+  </Application.Styles>
+</Application>

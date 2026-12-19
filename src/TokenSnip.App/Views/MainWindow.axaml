@@ -1,0 +1,811 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TokenSnip.App.ViewModels"
+        xmlns:controls="using:TokenSnip.App.Controls"
+        x:Class="TokenSnip.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="TokenSnip — Offline AI Screenshot Compactor"
+        Icon="avares://TokenSnip.App/Assets/tokensnip-icon.png"
+        Width="1320"
+        Height="820"
+        MinWidth="1080"
+        MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource AppCanvasBrush}"
+        Foreground="{StaticResource AppTextPrimaryBrush}"
+        DragDrop.AllowDrop="True">
+
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+    <!-- Row 0: Top Toolbar -->
+    <Border Grid.Row="0"
+            Background="{StaticResource AppToolbarBrush}"
+            BorderBrush="{StaticResource AppBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="12,9">
+      <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+
+        <!-- Capture Actions -->
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Border Background="#172838"
+                  BorderBrush="#244766"
+                  BorderThickness="1"
+                  CornerRadius="7"
+                  Padding="8,4"
+                  Margin="0,0,6,0"
+                  VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+              <Image Source="avares://TokenSnip.App/Assets/tokensnip-icon.png"
+                     Width="20"
+                     Height="20"
+                     VerticalAlignment="Center" />
+              <TextBlock Text="TokenSnip"
+                         FontWeight="Bold"
+                         FontSize="13"
+                         Foreground="#F8FAFC"
+                         VerticalAlignment="Center" />
+            </StackPanel>
+          </Border>
+
+          <Button Classes="primary-sky"
+                  Command="{Binding SnipRegionCommand}"
+                  ToolTip.Tip="{Binding SnipRegionTooltip}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <TextBlock Text="+ New Snip" />
+              <TextBlock Text="{Binding GlobalHotkeyLabel}"
+                         FontSize="11"
+                         Opacity="0.82"
+                         VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="toolbar-btn"
+                  Command="{Binding SnipWindowCommand}"
+                  ToolTip.Tip="Capture a window">
+            <TextBlock Text="Window" />
+          </Button>
+          <Button Classes="toolbar-btn"
+                  Command="{Binding SnipFullScreenCommand}"
+                  ToolTip.Tip="Capture full screen">
+            <TextBlock Text="Screen" />
+          </Button>
+          <Button Classes="toolbar-btn"
+                  Command="{Binding PasteFromClipboardCommand}"
+                  ToolTip.Tip="Paste image from clipboard (Cmd/Ctrl+V)">
+            <TextBlock Text="Paste" />
+          </Button>
+          <Button Classes="toolbar-btn"
+                  Command="{Binding OpenImageFileCommand}"
+                  ToolTip.Tip="Open image file (Cmd/Ctrl+O)">
+            <TextBlock Text="Open" />
+          </Button>
+        </StackPanel>
+
+        <!-- Layout Selector & Output Mode Tabs -->
+        <StackPanel Grid.Column="1"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Center"
+                    Spacing="10"
+                    VerticalAlignment="Center">
+          <ComboBox ItemsSource="{Binding AvailableLayouts}"
+                    SelectedItem="{Binding SelectedLayoutChoice}"
+                    MinWidth="168"
+                    Height="32"
+                    FontSize="12"
+                    VerticalAlignment="Center"
+                    ToolTip.Tip="Override detected application layout" />
+
+          <Border Background="#111318"
+                  BorderBrush="{StaticResource AppBorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="8"
+                  Padding="3">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <Button Classes="segment-btn"
+                      Classes.active="{Binding IsCompactImageMode}"
+                      Command="{Binding SelectOutputModeCommand}"
+                      CommandParameter="CompactImage"
+                      Content="Compact Image" />
+              <Button Classes="segment-btn"
+                      Classes.active="{Binding IsHybridMode}"
+                      Command="{Binding SelectOutputModeCommand}"
+                      CommandParameter="Hybrid"
+                      Content="Hybrid" />
+              <Button Classes="segment-btn"
+                      Classes.active="{Binding IsOcrMarkdownMode}"
+                      Command="{Binding SelectOutputModeCommand}"
+                      CommandParameter="OcrMarkdown"
+                      Content="OCR Markdown" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Output Actions -->
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Button Classes="toolbar-btn"
+                  Command="{Binding ClearCaptureCommand}"
+                  ToolTip.Tip="Clear screenshot from memory (Cmd/Ctrl+K)"
+                  Content="Clear" />
+          <Button Classes="toolbar-btn"
+                  Command="{Binding SaveOutputCommand}"
+                  ToolTip.Tip="Save compacted output to file (Cmd/Ctrl+S)"
+                  Content="Save…" />
+          <Button Classes="primary-emerald"
+                  Command="{Binding CopyPrimaryOutputCommand}"
+                  ToolTip.Tip="Copy optimized AI output to clipboard (Cmd/Ctrl+C)"
+                  Content="{Binding PrimaryCopyLabel}" />
+        </StackPanel>
+
+      </Grid>
+    </Border>
+
+    <!-- Row 1: Sensitive Data Alert Banner -->
+    <Border Grid.Row="1"
+            IsVisible="{Binding HasDetectedSecrets}"
+            Background="#29F59E0B"
+            BorderBrush="#88F59E0B"
+            BorderThickness="0,0,0,1"
+            Padding="14,8">
+      <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+        <Border Grid.Column="0"
+                Background="#F59E0B"
+                CornerRadius="4"
+                Padding="6,2"
+                Margin="0,0,10,0"
+                VerticalAlignment="Center">
+          <TextBlock Text="SENSITIVE DATA"
+                     Foreground="#111318"
+                     FontWeight="Bold"
+                     FontSize="10.5" />
+        </Border>
+        <TextBlock Grid.Column="1"
+                   Text="{Binding SecretsBannerText}"
+                   Foreground="#FDE68A"
+                   FontSize="12.5"
+                   VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis" />
+        <Button Grid.Column="2"
+                Classes="amber-action"
+                Command="{Binding RedactAllSecretsCommand}"
+                Content="Redact All Flagged"
+                Margin="12,0,0,0" />
+      </Grid>
+    </Border>
+
+    <!-- Row 2: Main Workspace + Right Inspector -->
+    <Grid Grid.Row="2" ColumnDefinitions="*,310">
+
+      <!-- Center Workspace -->
+      <Grid Grid.Column="0" Margin="14">
+
+        <!-- Empty-State Welcome Card -->
+        <Border IsVisible="{Binding HasNoCapture}"
+                Classes="card"
+                MaxWidth="590"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Padding="36,34"
+                CornerRadius="16">
+          <StackPanel Spacing="18" HorizontalAlignment="Center">
+            <StackPanel Spacing="10" HorizontalAlignment="Center">
+              <Image Source="avares://TokenSnip.App/Assets/tokensnip-icon.png"
+                     Width="64"
+                     Height="64"
+                     HorizontalAlignment="Center" />
+              <Border Background="#172838"
+                      BorderBrush="#2A4D6D"
+                      BorderThickness="1"
+                      CornerRadius="20"
+                      Padding="12,4"
+                      HorizontalAlignment="Center">
+                <TextBlock Text="OFFLINE AI SCREENSHOT COMPACTOR"
+                           FontSize="10.5"
+                           FontWeight="Bold"
+                           LetterSpacing="1"
+                           Foreground="#38BDF8" />
+              </Border>
+              <TextBlock Text="Cut AI vision tokens, keep every detail that matters"
+                         FontSize="22"
+                         FontWeight="Bold"
+                         Foreground="#F9FAFB"
+                         TextAlignment="Center"
+                         TextWrapping="Wrap" />
+              <TextBlock Text="Trim wasted app chrome, collapse empty space, protect error banners &amp; charts, and redact secrets before pasting into Claude, ChatGPT, or Gemini."
+                         FontSize="13.5"
+                         Foreground="{StaticResource AppTextSecondaryBrush}"
+                         TextAlignment="Center"
+                         TextWrapping="Wrap"
+                         MaxWidth="480" />
+            </StackPanel>
+
+            <WrapPanel Orientation="Horizontal"
+                       HorizontalAlignment="Center"
+                       ItemSpacing="10"
+                       LineSpacing="10">
+              <Button Classes="primary-sky"
+                      Padding="16,10"
+                      FontSize="13"
+                      Command="{Binding SnipRegionCommand}"
+                      Content="+ New Region Snip" />
+              <Button Classes="toolbar-btn"
+                      Padding="15,10"
+                      FontSize="13"
+                      Command="{Binding PasteFromClipboardCommand}"
+                      Content="Paste from Clipboard" />
+              <Button Classes="toolbar-btn"
+                      Padding="15,10"
+                      FontSize="13"
+                      Command="{Binding OpenImageFileCommand}"
+                      Content="Open Image…" />
+              <Button Classes="toolbar-btn"
+                      Padding="15,10"
+                      FontSize="13"
+                      Command="{Binding LoadDemoSampleCommand}"
+                      BorderBrush="#2E5640"
+                      Background="#162920"
+                      Foreground="#4ADE80"
+                      Content="Try Demo Screenshot" />
+            </WrapPanel>
+
+            <Border Background="#13161D"
+                    BorderBrush="{StaticResource AppBorderSubtleBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="14,10">
+              <StackPanel Spacing="4" HorizontalAlignment="Center">
+                <TextBlock Text="Drop any PNG, JPG, or WebP screenshot anywhere on this window"
+                           FontSize="12"
+                           Foreground="{StaticResource AppTextSecondaryBrush}"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="100% offline • Memory-only • Zero screenshot history"
+                           FontSize="11.5"
+                           FontWeight="Medium"
+                           Foreground="#22C55E"
+                           HorizontalAlignment="Center" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Border>
+
+        <!-- Active Split Preview -->
+        <Grid IsVisible="{Binding HasCapture}" ColumnDefinitions="*,12,*">
+
+          <!-- Left Pane: Original + Cut-Map Overlay -->
+          <Border Grid.Column="0" Classes="card" Padding="0" ClipToBounds="True">
+            <Grid RowDefinitions="Auto,*,Auto">
+              <!-- Header -->
+              <Border Grid.Row="0"
+                      Background="#161920"
+                      BorderBrush="{StaticResource AppBorderSubtleBrush}"
+                      BorderThickness="0,0,0,1"
+                      Padding="12,8">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="Original + Cut-Map"
+                               FontWeight="SemiBold"
+                               FontSize="12.5"
+                               Foreground="#F3F4F6"
+                               VerticalAlignment="Center" />
+                    <Border Background="#26EF4444" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
+                      <TextBlock Text="Cut" FontSize="10.5" Foreground="#FCA5A5" FontWeight="Medium" />
+                    </Border>
+                    <Border Background="#2222C55E" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
+                      <TextBlock Text="Keep" FontSize="10.5" Foreground="#86EFAC" FontWeight="Medium" />
+                    </Border>
+                    <Border Background="#26F59E0B" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
+                      <TextBlock Text="Alert" FontSize="10.5" Foreground="#FDE68A" FontWeight="Medium" />
+                    </Border>
+                  </StackPanel>
+
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Classes="subtle-link"
+                            IsVisible="{Binding HasCustomOverrides}"
+                            Command="{Binding ResetOverridesCommand}"
+                            Content="Reset Overrides"
+                            VerticalAlignment="Center" />
+                    <CheckBox IsChecked="{Binding ShowCutMap}"
+                              Content="Show Cut-Map"
+                              FontSize="11.5"
+                              Foreground="{StaticResource AppTextSecondaryBrush}"
+                              VerticalAlignment="Center" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+
+              <!-- Source Image + Interactive Cut-Map Canvas -->
+              <Border Grid.Row="1" Background="#0D0F14" Padding="10">
+                <Grid>
+                  <Image Source="{Binding SourceBitmap}"
+                         Stretch="Uniform"
+                         HorizontalAlignment="Stretch"
+                         VerticalAlignment="Stretch" />
+                  <controls:CutMapOverlayControl Name="CutMapOverlay"
+                                                 SourceWidth="{Binding SourceWidth}"
+                                                 SourceHeight="{Binding SourceHeight}"
+                                                 CutBandsHorizontal="{Binding CutBandsHorizontal}"
+                                                 CutBandsVertical="{Binding CutBandsVertical}"
+                                                 Regions="{Binding Regions}"
+                                                 ShowOverlay="{Binding ShowCutMap}"
+                                                 HorizontalAlignment="Stretch"
+                                                 VerticalAlignment="Stretch" />
+                </Grid>
+              </Border>
+
+              <!-- Footer Hint -->
+              <Border Grid.Row="2"
+                      Background="#161920"
+                      BorderBrush="{StaticResource AppBorderSubtleBrush}"
+                      BorderThickness="0,1,0,0"
+                      Padding="12,6">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Column="0"
+                             Text="Click any box to cycle Auto → Keep → Cut → Redact"
+                             FontSize="11"
+                             Foreground="{StaticResource AppTextMutedBrush}"
+                             VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1"
+                             Text="{Binding DetectedLayoutLabel}"
+                             FontSize="11"
+                             FontWeight="Medium"
+                             Foreground="#38BDF8"
+                             VerticalAlignment="Center" />
+                </Grid>
+              </Border>
+            </Grid>
+          </Border>
+
+          <!-- Right Pane: AI Output Preview -->
+          <Border Grid.Column="2" Classes="card" Padding="0" ClipToBounds="True">
+            <Grid RowDefinitions="Auto,*,Auto">
+              <!-- Header -->
+              <Border Grid.Row="0"
+                      Background="#161920"
+                      BorderBrush="{StaticResource AppBorderSubtleBrush}"
+                      BorderThickness="0,0,0,1"
+                      Padding="12,8">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Column="0"
+                             Text="AI Output Preview"
+                             FontWeight="SemiBold"
+                             FontSize="12.5"
+                             Foreground="#F3F4F6"
+                             VerticalAlignment="Center" />
+                  <Border Grid.Column="1"
+                          Background="#192A22"
+                          BorderBrush="#254C37"
+                          BorderThickness="1"
+                          CornerRadius="5"
+                          Padding="7,2">
+                    <TextBlock Text="{Binding OutputModeMetricNote}"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               Foreground="#4ADE80" />
+                  </Border>
+                </Grid>
+              </Border>
+
+              <!-- Preview Body (Switches by OutputMode) -->
+              <Grid Grid.Row="1" Background="#0D0F14">
+
+                <!-- 1. Compact Image Preview -->
+                <Border IsVisible="{Binding IsCompactImageMode}" Padding="10">
+                  <Image Source="{Binding CompactedBitmap}"
+                         Stretch="Uniform"
+                         HorizontalAlignment="Stretch"
+                         VerticalAlignment="Stretch" />
+                </Border>
+
+                <!-- 2. Hybrid Split Preview (Markdown + Visual-Only Crop) -->
+                <Grid IsVisible="{Binding IsHybridMode}" RowDefinitions="*,Auto,*" Margin="10">
+                  <Grid Grid.Row="0" RowDefinitions="Auto,*">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                      <TextBlock Grid.Column="0"
+                                 Text="Extracted Markdown"
+                                 FontSize="11.5"
+                                 FontWeight="SemiBold"
+                                 Foreground="{StaticResource AppTextSecondaryBrush}"
+                                 VerticalAlignment="Center" />
+                      <Button Grid.Column="1"
+                              Classes="toolbar-btn"
+                              Padding="9,3"
+                              FontSize="11.5"
+                              Command="{Binding CopyHybridTextCommand}"
+                              Content="Copy Markdown" />
+                    </Grid>
+                    <TextBox Grid.Row="1"
+                             Text="{Binding ExtractedMarkdown, Mode=OneWay}"
+                             IsReadOnly="True"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             FontFamily="Menlo, Consolas, monospace"
+                             FontSize="12"
+                             Background="#141820"
+                             BorderBrush="{StaticResource AppBorderBrush}"
+                             Foreground="#E5E7EB"
+                             Padding="10"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                  </Grid>
+
+                  <Border Grid.Row="1" Height="1" Background="{StaticResource AppBorderBrush}" Margin="0,10" />
+
+                  <Grid Grid.Row="2" RowDefinitions="Auto,*">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                      <TextBlock Grid.Column="0"
+                                 Text="Visual-Only Crop (Charts / Alerts / Diagrams)"
+                                 FontSize="11.5"
+                                 FontWeight="SemiBold"
+                                 Foreground="{StaticResource AppTextSecondaryBrush}"
+                                 VerticalAlignment="Center" />
+                      <Button Grid.Column="1"
+                              Classes="toolbar-btn"
+                              Padding="9,3"
+                              FontSize="11.5"
+                              Command="{Binding CopyHybridVisualCommand}"
+                              Content="Copy Visual PNG" />
+                    </Grid>
+                    <Border Grid.Row="1"
+                            Background="#141820"
+                            BorderBrush="{StaticResource AppBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="8">
+                      <Grid>
+                        <Image IsVisible="{Binding HasHybridVisual}"
+                               Source="{Binding HybridVisualBitmap}"
+                               Stretch="Uniform" />
+                        <TextBlock IsVisible="{Binding !HasHybridVisual}"
+                                   Text="No separate non-text graphics detected — Markdown captures the full content."
+                                   FontSize="12"
+                                   Foreground="{StaticResource AppTextMutedBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap" />
+                      </Grid>
+                    </Border>
+                  </Grid>
+                </Grid>
+
+                <!-- 3. OCR Markdown Only Preview -->
+                <Grid IsVisible="{Binding IsOcrMarkdownMode}" RowDefinitions="Auto,*" Margin="10">
+                  <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                    <TextBlock Grid.Column="0"
+                               Text="Structured Reading-Order Markdown"
+                               FontSize="11.5"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource AppTextSecondaryBrush}"
+                               VerticalAlignment="Center" />
+                    <Button Grid.Column="1"
+                            Classes="toolbar-btn"
+                            Padding="9,3"
+                            FontSize="11.5"
+                            Command="{Binding CopyHybridTextCommand}"
+                            Content="Copy Markdown" />
+                  </Grid>
+                  <TextBox Grid.Row="1"
+                           Text="{Binding ExtractedMarkdown, Mode=OneWay}"
+                           IsReadOnly="True"
+                           AcceptsReturn="True"
+                           TextWrapping="Wrap"
+                           FontFamily="Menlo, Consolas, monospace"
+                           FontSize="12.5"
+                           Background="#141820"
+                           BorderBrush="{StaticResource AppBorderBrush}"
+                           Foreground="#E5E7EB"
+                           Padding="12"
+                           ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                </Grid>
+
+              </Grid>
+
+              <!-- Footer -->
+              <Border Grid.Row="2"
+                      Background="#161920"
+                      BorderBrush="{StaticResource AppBorderSubtleBrush}"
+                      BorderThickness="0,1,0,0"
+                      Padding="12,6">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Column="0"
+                             Text="{Binding DimensionsSummary}"
+                             FontSize="11"
+                             Foreground="{StaticResource AppTextSecondaryBrush}"
+                             VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1"
+                             Text="{Binding OcrEngineSummary}"
+                             FontSize="11"
+                             Foreground="{StaticResource AppTextMutedBrush}"
+                             VerticalAlignment="Center" />
+                </Grid>
+              </Border>
+            </Grid>
+          </Border>
+
+        </Grid>
+
+      </Grid>
+
+      <!-- Right Inspector Panel (310px wide) -->
+      <Border Grid.Column="1"
+              Background="{StaticResource AppToolbarBrush}"
+              BorderBrush="{StaticResource AppBorderBrush}"
+              BorderThickness="1,0,0,0">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Spacing="12" Margin="14">
+
+            <!-- Token Savings Card -->
+            <Border Classes="card" Padding="14">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Column="0"
+                             Text="Estimated AI Tokens"
+                             FontSize="12.5"
+                             FontWeight="SemiBold"
+                             Foreground="#F3F4F6"
+                             VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1"
+                             Text="{Binding OutputModeMetricNote}"
+                             FontSize="11"
+                             Foreground="#38BDF8"
+                             VerticalAlignment="Center" />
+                </Grid>
+
+                <!-- Claude Row -->
+                <Grid ColumnDefinitions="64,*,Auto" VerticalAlignment="Center">
+                  <TextBlock Grid.Column="0"
+                             Text="Claude"
+                             FontSize="12.5"
+                             FontWeight="Medium"
+                             Foreground="#D1D5DB"
+                             VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1"
+                             Text="{Binding ClaudeBeforeAfter}"
+                             FontSize="12"
+                             FontFamily="Menlo, Consolas, monospace"
+                             Foreground="{StaticResource AppTextSecondaryBrush}"
+                             HorizontalAlignment="Right"
+                             Margin="0,0,8,0"
+                             VerticalAlignment="Center" />
+                  <Border Grid.Column="2"
+                          Background="#1F22C55E"
+                          BorderBrush="#4D22C55E"
+                          BorderThickness="1"
+                          CornerRadius="5"
+                          MinWidth="46"
+                          Padding="6,2">
+                    <TextBlock Text="{Binding ClaudeSavingsText}"
+                               FontSize="11.5"
+                               FontWeight="Bold"
+                               Foreground="#4ADE80"
+                               HorizontalAlignment="Center" />
+                  </Border>
+                </Grid>
+
+                <!-- OpenAI Row -->
+                <Grid ColumnDefinitions="64,*,Auto" VerticalAlignment="Center">
+                  <TextBlock Grid.Column="0"
+                             Text="OpenAI"
+                             FontSize="12.5"
+                             FontWeight="Medium"
+                             Foreground="#D1D5DB"
+                             VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1"
+                             Text="{Binding OpenAiBeforeAfter}"
+                             FontSize="12"
+                             FontFamily="Menlo, Consolas, monospace"
+                             Foreground="{StaticResource AppTextSecondaryBrush}"
+                             HorizontalAlignment="Right"
+                             Margin="0,0,8,0"
+                             VerticalAlignment="Center" />
+                  <Border Grid.Column="2"
+                          Background="#1F22C55E"
+                          BorderBrush="#4D22C55E"
+                          BorderThickness="1"
+                          CornerRadius="5"
+                          MinWidth="46"
+                          Padding="6,2">
+                    <TextBlock Text="{Binding OpenAiSavingsText}"
+                               FontSize="11.5"
+                               FontWeight="Bold"
+                               Foreground="#4ADE80"
+                               HorizontalAlignment="Center" />
+                  </Border>
+                </Grid>
+
+                <!-- Gemini Row -->
+                <Grid ColumnDefinitions="64,*,Auto" VerticalAlignment="Center">
+                  <TextBlock Grid.Column="0"
+                             Text="Gemini"
+                             FontSize="12.5"
+                             FontWeight="Medium"
+                             Foreground="#D1D5DB"
+                             VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1"
+                             Text="{Binding GeminiBeforeAfter}"
+                             FontSize="12"
+                             FontFamily="Menlo, Consolas, monospace"
+                             Foreground="{StaticResource AppTextSecondaryBrush}"
+                             HorizontalAlignment="Right"
+                             Margin="0,0,8,0"
+                             VerticalAlignment="Center" />
+                  <Border Grid.Column="2"
+                          Background="#1F22C55E"
+                          BorderBrush="#4D22C55E"
+                          BorderThickness="1"
+                          CornerRadius="5"
+                          MinWidth="46"
+                          Padding="6,2">
+                    <TextBlock Text="{Binding GeminiSavingsText}"
+                               FontSize="11.5"
+                               FontWeight="Bold"
+                               Foreground="#4ADE80"
+                               HorizontalAlignment="Center" />
+                  </Border>
+                </Grid>
+
+                <Border Height="1" Background="{StaticResource AppBorderSubtleBrush}" Margin="0,2" />
+
+                <TextBlock Text="{Binding DimensionsSummary}"
+                           FontSize="11.5"
+                           Foreground="{StaticResource AppTextSecondaryBrush}"
+                           TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+
+            <!-- Compactness Slider & Presets Card -->
+            <Border Classes="card" Padding="14">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Column="0"
+                             Text="Compactness"
+                             FontSize="12.5"
+                             FontWeight="SemiBold"
+                             Foreground="#F3F4F6"
+                             VerticalAlignment="Center" />
+                  <Border Grid.Column="1"
+                          Background="#172838"
+                          CornerRadius="5"
+                          Padding="8,2">
+                    <TextBlock Text="{Binding Compactness, StringFormat='{}{0}%'}"
+                               FontSize="12"
+                               FontWeight="Bold"
+                               Foreground="#38BDF8" />
+                  </Border>
+                </Grid>
+
+                <Slider Minimum="0"
+                        Maximum="100"
+                        TickFrequency="5"
+                        IsSnapToTickEnabled="False"
+                        Value="{Binding Compactness}" />
+
+                <Grid ColumnDefinitions="*,6,*" RowDefinitions="Auto,6,Auto">
+                  <Button Grid.Row="0" Grid.Column="0"
+                          Classes="preset-btn"
+                          Classes.active="{Binding IsLightPreset}"
+                          Command="{Binding ApplyPresetCommand}"
+                          CommandParameter="Light"
+                          Content="Light (25%)" />
+                  <Button Grid.Row="0" Grid.Column="2"
+                          Classes="preset-btn"
+                          Classes.active="{Binding IsBalancedPreset}"
+                          Command="{Binding ApplyPresetCommand}"
+                          CommandParameter="Balanced"
+                          Content="Balanced (55%)" />
+                  <Button Grid.Row="2" Grid.Column="0"
+                          Classes="preset-btn"
+                          Classes.active="{Binding IsAggressivePreset}"
+                          Command="{Binding ApplyPresetCommand}"
+                          CommandParameter="Aggressive"
+                          Content="Aggressive (80%)" />
+                  <Button Grid.Row="2" Grid.Column="2"
+                          Classes="preset-btn"
+                          Classes.active="{Binding IsFocusPreset}"
+                          Command="{Binding ApplyPresetCommand}"
+                          CommandParameter="Focus"
+                          Content="Focus (95%)" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <!-- Fine-Tune Toggles Card -->
+            <Border Classes="card" Padding="14">
+              <StackPanel Spacing="10">
+                <TextBlock Text="Fine-Tune Pipeline"
+                           FontSize="12.5"
+                           FontWeight="SemiBold"
+                           Foreground="#F3F4F6" />
+
+                <CheckBox IsChecked="{Binding CollapseEmptyBands}"
+                          Content="Collapse Empty Space"
+                          FontSize="12.5"
+                          Foreground="#E5E7EB"
+                          ToolTip.Tip="Remove uniform blank horizontal and vertical whitespace bands" />
+
+                <CheckBox IsChecked="{Binding TrimLayoutChrome}"
+                          Content="Trim Layout Chrome"
+                          FontSize="12.5"
+                          Foreground="#E5E7EB"
+                          ToolTip.Tip="Trim toolbars, titlebars, and navigation sidebars at higher compactness" />
+
+                <CheckBox IsChecked="{Binding ProtectAlertsAndVisuals}"
+                          Content="Protect Alerts &amp; Visuals"
+                          FontSize="12.5"
+                          Foreground="#E5E7EB"
+                          ToolTip.Tip="Never crop out error banners, warnings, charts, or UI diagrams" />
+
+                <CheckBox IsChecked="{Binding SnapToAiTileBoundaries}"
+                          Content="Snap to AI Tile Size"
+                          FontSize="12.5"
+                          Foreground="#E5E7EB"
+                          ToolTip.Tip="Snap output edges just under 384/512/768px AI vision tile boundaries" />
+
+                <CheckBox IsChecked="{Binding EnhanceTextContrast}"
+                          Content="High-Contrast Text Boost"
+                          FontSize="12.5"
+                          Foreground="#E5E7EB"
+                          ToolTip.Tip="Subtly sharpen text contrast after downscaling for crisp AI legibility" />
+
+                <Border Height="1" Background="{StaticResource AppBorderSubtleBrush}" Margin="0,2" />
+
+                <CheckBox IsChecked="{Binding AutoRedactSecrets}"
+                          Content="Auto-Redact Secrets"
+                          FontSize="12.5"
+                          FontWeight="Medium"
+                          Foreground="#FCD34D"
+                          ToolTip.Tip="Permanently paint solid black redaction bars over detected API keys, tokens, and emails" />
+              </StackPanel>
+            </Border>
+
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+
+    </Grid>
+
+    <!-- Row 3: Status Bar -->
+    <Border Grid.Row="3"
+            Background="#12151B"
+            BorderBrush="{StaticResource AppBorderSubtleBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="14,6">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Border IsVisible="{Binding IsProcessing}"
+                  Background="#1F38BDF8"
+                  CornerRadius="4"
+                  Padding="6,1"
+                  VerticalAlignment="Center">
+            <TextBlock Text="{Binding ProcessingStatus}"
+                       FontSize="11"
+                       Foreground="#38BDF8"
+                       FontWeight="Medium" />
+          </Border>
+          <TextBlock Text="{Binding StatusMessage}"
+                     FontSize="11.5"
+                     Foreground="{StaticResource AppTextSecondaryBrush}"
+                     VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Border Background="#18232E"
+                  BorderBrush="#25425A"
+                  BorderThickness="1"
+                  CornerRadius="4"
+                  Padding="6,1"
+                  VerticalAlignment="Center">
+            <TextBlock Text="{Binding GlobalHotkeyStatus}"
+                       FontSize="10.5"
+                       FontWeight="Medium"
+                       Foreground="#7DD3FC" />
+          </Border>
+          <TextBlock Text="100% offline • Memory-only • Zero history"
+                     FontSize="11"
+                     Foreground="{StaticResource AppTextMutedBrush}"
+                     VerticalAlignment="Center" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+  </Grid>
+</Window>

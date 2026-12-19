@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>TokenSnip.App</RootNamespace>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\tokensnip-icon.ico</ApplicationIcon>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\tokensnip-icon.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.0" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.0" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.0" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.0" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TokenSnip.Core\TokenSnip.Core.csproj" />
+    <ProjectReference Include="..\TokenSnip.Platform\TokenSnip.Platform.csproj" />
+  </ItemGroup>
+
+  <!-- Copy compiled macOS native helpers (MacVisionOcr + libMacHotkey.dylib) next to desktop executable -->
+  <Target Name="CopyMacNativeHelpers" AfterTargets="Build" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <PropertyGroup>
+      <MacPlatformOutDir>$(MSBuildThisFileDirectory)..\TokenSnip.Platform\bin\$(Configuration)\$(TargetFramework)\</MacPlatformOutDir>
+    </PropertyGroup>
+    <Copy SourceFiles="$(MacPlatformOutDir)MacVisionOcr" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" Condition="Exists('$(MacPlatformOutDir)MacVisionOcr')" />
+    <Copy SourceFiles="$(MacPlatformOutDir)libMacHotkey.dylib" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" Condition="Exists('$(MacPlatformOutDir)libMacHotkey.dylib')" />
+  </Target>
+
+</Project>
